@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Services\JobListingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use App\Exports\JobListingExport;
+use App\Imports\JobListingImport;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Storage;
 
 class JobListingController extends Controller
 {
@@ -103,10 +107,10 @@ class JobListingController extends Controller
         $audits = $jobListing->audits()->with('user')->latest()->get();
 
         // Format sesuai kebutuhan frontend
-        $history = $audits->map(function($audit) {
+        $history = $audits->map(function ($audit) {
             return [
                 'date' => $audit->created_at->format('Y-m-d H:i:s'),
-                'action' => ucfirst($audit->event), 
+                'action' => ucfirst($audit->event),
                 'user' => optional($audit->user)->name ?? '-',
                 'note' => $audit->getMetadata()['tags'] ?? '',
                 'old_values' => $audit->old_values,
@@ -118,6 +122,34 @@ class JobListingController extends Controller
             'status' => 200,
             'message' => 'Audit trail loaded',
             'data' => $history
+        ]);
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $fileName = 'job-list-' . now()->format('Ymd_His') . '-' . $request->user()->id . '.xlsx';
+        Excel::queue(new JobListingExport, $fileName, 'public')
+            ->chain([]);
+
+        return response()->json([
+            'status' => 200,
+            'message' => 'Export job listings is being processed in the background. Download will be available soon.',
+            'file' => $fileName
+        ]);
+    }
+
+    public function importExcel(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls'
+        ]);
+        $file = $request->file('file');
+
+        Excel::queueImport(new JobListingImport, $file);
+
+        return response()->json([
+            'status' => 200,
+            'message' => 'Import job listings is being processed in the background.'
         ]);
     }
 }

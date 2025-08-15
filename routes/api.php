@@ -52,6 +52,10 @@ Route::middleware(['auth:sanctum', 'role:2'])->group(function () {
     Route::put('/job-categories/{id}', [JobCategoryController::class, 'update']);
     Route::delete('/job-categories/{id}', [JobCategoryController::class, 'destroy']);
     Route::post('/job-categories/{id}/restore', [JobCategoryController::class, 'restore']);
+
+    Route::post('/job-listings/import-excel', [JobListingController::class, 'importExcel']);
+    Route::post('/job-listings/export-excel', [JobListingController::class, 'exportExcel']);
+    
 });
 
 // =====================================
@@ -75,7 +79,7 @@ Route::middleware(['auth:sanctum', 'role:1'])->group(function () {
     Route::delete('/roles/{id}', [RoleController::class, 'destroy']);
     Route::post('/roles/{id}/restore', [RoleController::class, 'restore']);
     Route::get('/roles/{id}/audit-trail', [RoleController::class, 'auditTrail']);
-    
+
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
     Route::put('/users/{id}', [UserController::class, 'update']);
